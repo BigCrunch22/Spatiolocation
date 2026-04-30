@@ -28,8 +28,8 @@ public class SpatiolocationScript : MonoBehaviour
 	
 	static int Symmetry = 3;
 	int MazeRow = Symmetry, MazeColumn = Symmetry, MazeFloor = Symmetry, MazeTimeline = Symmetry; 
-	int ForcedSteps = 50000; string CurrentOrientation = "-X"; bool HoldingKey = false;
-	string RightAxis = "+Y", UpAxis = "-Z", AnaAxis = "-W";
+	int ForcedSteps = 50000; string CurrentOrientation = "+X"; bool HoldingKey = false;
+	string RightAxis = "+Y", UpAxis = "+Z", AnaAxis = "+W";
 	Coroutine HoldCheckCoroutine;
 	int Loop = 0;
 	
@@ -61,6 +61,19 @@ public class SpatiolocationScript : MonoBehaviour
 		GenerateMazeOriginShift(MazeRow, MazeColumn, MazeFloor, MazeTimeline);
 		CoordinateGeneration();
 	}
+
+    string InvertAxis(string axis)
+    {
+        return (axis[0] == '+' ? "-" : "+") + axis[1];
+    }
+
+    string GetOrientationLog()
+    {
+        return string.Format("[Right: {0}, Left: {1}, Up: {2}, Down: {3}, Ana: {4}, Cata: {5}]", 
+            RightAxis, InvertAxis(RightAxis), 
+            UpAxis, InvertAxis(UpAxis), 
+            AnaAxis, InvertAxis(AnaAxis));
+    }
 	
 	void GenerateMazeOriginShift(int mazerow, int mazecolumn, int mazefloor, int mazetimeline)
 	{
@@ -76,8 +89,8 @@ public class SpatiolocationScript : MonoBehaviour
 					{
 						for (int y = 0; y < mazerow; y++)
 						{
-							//U = Up, D = Down, L = Left, R = Right, T = Top, B = Bottom, F = Future, P = Past
-							MazeGenerated[w,z,x,y] = "UDLRTBFP";
+							//U = Up, D = Down, L = Left, R = Right, T = Top, B = Bottom, A = Ana, C = Cata
+							MazeGenerated[w,z,x,y] = "UDLRTBAC";
 							if (y < mazerow - 1)
 							{
 								ConnectionsGenerated[w,z,x,y] = "R";
@@ -101,7 +114,7 @@ public class SpatiolocationScript : MonoBehaviour
 									{
 										if (w < mazetimeline - 1)
 										{
-											ConnectionsGenerated[w,z,x,y] = "P";
+											ConnectionsGenerated[w,z,x,y] = "C";
 										}
 										
 										else
@@ -184,7 +197,7 @@ public class SpatiolocationScript : MonoBehaviour
 						case 6:
 							if (CurrentTimeline != 0)
 							{
-								ConnectionsGenerated[CurrentTimeline,CurrentFloor, CurrentColumn,CurrentRow] = "F";
+								ConnectionsGenerated[CurrentTimeline,CurrentFloor, CurrentColumn,CurrentRow] = "A";
 								CurrentTimeline = ((CurrentTimeline - 1) + mazetimeline) % mazetimeline;
 								ConnectionsGenerated[CurrentTimeline,CurrentFloor, CurrentColumn,CurrentRow] = "X";
 								StepValid = true;
@@ -193,7 +206,7 @@ public class SpatiolocationScript : MonoBehaviour
 						case 7:
 							if (CurrentTimeline != mazetimeline - 1)
 							{
-								ConnectionsGenerated[CurrentTimeline,CurrentFloor, CurrentColumn,CurrentRow] = "P";
+								ConnectionsGenerated[CurrentTimeline,CurrentFloor, CurrentColumn,CurrentRow] = "C";
 								CurrentTimeline = (CurrentTimeline + 1) % mazetimeline;
 								ConnectionsGenerated[CurrentTimeline,CurrentFloor, CurrentColumn,CurrentRow] = "X";
 								StepValid = true;
@@ -240,13 +253,13 @@ public class SpatiolocationScript : MonoBehaviour
 									MazeGenerated[w,z,x,y] = MazeGenerated[w,z,x,y].Replace("B", "");
 									MazeGenerated[w,(z+1)%mazefloor,x,y] = MazeGenerated[w,(z+1)%mazefloor,x,y].Replace("T", "");
 									break;
-								case "F":
-									MazeGenerated[w,z,x,y] = MazeGenerated[w,z,x,y].Replace("F", "");
-									MazeGenerated[((w-1)+mazetimeline)%mazetimeline,z,x,y] = MazeGenerated[((w-1)+mazetimeline)%mazetimeline,z,x,y].Replace("P", "");
+								case "A":
+									MazeGenerated[w,z,x,y] = MazeGenerated[w,z,x,y].Replace("A", "");
+									MazeGenerated[((w-1)+mazetimeline)%mazetimeline,z,x,y] = MazeGenerated[((w-1)+mazetimeline)%mazetimeline,z,x,y].Replace("C", "");
 									break;
-								case "P":
-									MazeGenerated[w,z,x,y] = MazeGenerated[w,z,x,y].Replace("P", "");
-									MazeGenerated[(w+1)%mazetimeline,z,x,y] = MazeGenerated[(w+1)%mazetimeline,z,x,y].Replace("F", "");
+								case "C":
+									MazeGenerated[w,z,x,y] = MazeGenerated[w,z,x,y].Replace("C", "");
+									MazeGenerated[(w+1)%mazetimeline,z,x,y] = MazeGenerated[(w+1)%mazetimeline,z,x,y].Replace("A", "");
 									break;
 								default:
 									break;
@@ -338,7 +351,7 @@ public class SpatiolocationScript : MonoBehaviour
 		Debug.LogFormat("[Spatiolocation #{0}] Exit Location: ({1},{2},{3},{4})", moduleId, GivenImportantCoordinates[1,0], GivenImportantCoordinates[1,1], GivenImportantCoordinates[1,2], GivenImportantCoordinates[1,3]);
 		Debug.LogFormat("[Spatiolocation #{0}] ----------------------------------------------------", moduleId);
 		Debug.LogFormat("[Spatiolocation #{0}] ----------------------------------------------------", moduleId);
-		Debug.LogFormat("[Spatiolocation #{0}] Current Location: ({1},{2},{3},{4}) + Current Orientation: {8} [Right/Left:{5}, Up/Down:{6}, Ana/Cata:{7}]", moduleId, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], RightAxis[1], UpAxis[1], AnaAxis[1], CurrentOrientation);
+		Debug.LogFormat("[Spatiolocation #{0}] Current Location: ({1},{2},{3},{4}) + Current Orientation: {5} {6}", moduleId, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], CurrentOrientation, GetOrientationLog());
 	}
 	
 	void ArrowRotation(int Number)
@@ -377,7 +390,7 @@ public class SpatiolocationScript : MonoBehaviour
 			default:
 				break;
 		}
-		Debug.LogFormat("[Spatiolocation #{0}] You rotated {1} relative to current orientation. Current Location: ({2},{3},{4},{5}) + Current Orientation: {9} [Right/Left:{6}, Up/Down:{7}, Ana/Cata:{8}]", moduleId, Moved, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], RightAxis[1], UpAxis[1], AnaAxis[1], CurrentOrientation);
+		Debug.LogFormat("[Spatiolocation #{0}] You rotated {1}. Current Location: ({2},{3},{4},{5}) + Current Orientation: {6} {7}", moduleId, Moved, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], CurrentOrientation, GetOrientationLog());
 	}
 	
 	void MoveForward()
@@ -386,8 +399,9 @@ public class SpatiolocationScript : MonoBehaviour
 			return;
 		Audio.PlayGameSoundAtTransform(KMSoundOverride.SoundEffect.ButtonPress, transform);
 		Forward.AddInteractionPunch(0.5f);
-		string PossibleWalls = "UDLRTBFP";
-		string[] Match = {"-X", "+X", "-Y", "+Y", "-Z", "+Z", "-W", "+W"};
+		string PossibleWalls = "UDLRTBAC";
+		string[] Match = {"+X", "-X", "-Y", "+Y", "+Z", "-Z", "+W", "-W"};
+        
 		if (MazeGenerated[Coordinates[0],Coordinates[1],Coordinates[2],Coordinates[3]].ToCharArray().Count(c => c == PossibleWalls[Array.IndexOf(Match,CurrentOrientation)]) == 0)
 		{
 			switch(PossibleWalls[Array.IndexOf(Match,CurrentOrientation)].ToString())
@@ -410,22 +424,22 @@ public class SpatiolocationScript : MonoBehaviour
 				case "B":
 					Coordinates[1] = (Coordinates[1] + 1) % MazeFloor;
 					break;
-				case "F":
+				case "A":
 					Coordinates[0] = ((Coordinates[0] - 1) + MazeTimeline) % MazeTimeline;
 					break;
-				case "P":
+				case "C":
 					Coordinates[0] = (Coordinates[0] + 1) % MazeTimeline;
 					break;
 				default:
 					break;
 			}
-			Debug.LogFormat("[Spatiolocation #{0}] You move towards that direction successfully. Current Location: ({1},{2},{3},{4}) + Current Orientation: {8} [Right/Left:{5}, Up/Down:{6}, Ana/Cata:{7}]", moduleId, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], RightAxis[1], UpAxis[1], AnaAxis[1], CurrentOrientation);
+			Debug.LogFormat("[Spatiolocation #{0}] You moved forward successfully. Current Location: ({1},{2},{3},{4}) + Current Orientation: {5} {6}", moduleId, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], CurrentOrientation, GetOrientationLog());
 		}
 		
 		else
 		{
 			Module.HandleStrike();
-			Debug.LogFormat("[Spatiolocation #{0}] You hit a wall while trying to move towards that direction. Current Location: ({1},{2},{3},{4}) + Current Orientation: {8} [Right/Left:{5}, Up/Down:{6}, Ana/Cata:{7}]", moduleId, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], RightAxis[1], UpAxis[1], AnaAxis[1], CurrentOrientation);
+			Debug.LogFormat("[Spatiolocation #{0}] You hit a wall while trying to move forward. Current Location: ({1},{2},{3},{4}) + Current Orientation: {5} {6}", moduleId, Coordinates[0], Coordinates[1], Coordinates[2], Coordinates[3], CurrentOrientation, GetOrientationLog());
 		}
 	}
 	
@@ -477,8 +491,9 @@ public class SpatiolocationScript : MonoBehaviour
 			
 			else
 			{
-				string PossibleWalls = "UDLRTBFP";
-				string[] Match = {"-X", "+X", "-Y", "+Y", "-Z", "+Z", "-W", "+W"};
+				string PossibleWalls = "UDLRTBAC";
+				string[] Match = {"+X", "-X", "-Y", "+Y", "+Z", "-Z", "+W", "-W"};
+                
 				if (MazeGenerated[CurrentLocation[0],CurrentLocation[1],CurrentLocation[2],CurrentLocation[3]].ToCharArray().Count(c => c == PossibleWalls[Array.IndexOf(Match,CurrentOrientation)]) == 0)
 				{
 					switch(PossibleWalls[Array.IndexOf(Match,CurrentOrientation)].ToString())
@@ -501,10 +516,10 @@ public class SpatiolocationScript : MonoBehaviour
 						case "B":
 							CurrentLocation[1] = (CurrentLocation[1] + 1) % MazeFloor;
 							break;
-						case "F":
+						case "A":
 							CurrentLocation[0] = ((CurrentLocation[0] - 1) + MazeTimeline) % MazeTimeline;
 							break;
-						case "P":
+						case "C":
 							CurrentLocation[0] = (CurrentLocation[0] + 1) % MazeTimeline;
 							break;
 						default:
@@ -562,55 +577,38 @@ public class SpatiolocationScript : MonoBehaviour
 			yield return new WaitForSecondsRealtime(0.03f); 
 		}
 	}
-	
-	string GiveCurrentOrientation(string Forward, int Direction, bool Clockwise)
-	{
-		Dictionary<string, string[]> cycles = new Dictionary<string, string[]>()
-		{
-			{ "XY", new[] {"-X", "+Y", "+X", "-Y"} },
-			{ "YX", new[] {"-X", "+Y", "+X", "-Y"} },
-			{ "XZ", new[] {"-X", "-Z", "+X", "+Z"} },
-			{ "ZX", new[] {"-X", "-Z", "+X", "+Z"} },
-			{ "XW", new[] {"-X", "-W", "+X", "+W"} },
-			{ "WX", new[] {"-X", "-W", "+X", "+W"} },
-			{ "YZ", new[] {"+Y", "+Z", "-Y", "-Z"} },
-			{ "ZY", new[] {"+Y", "+Z", "-Y", "-Z"} },
-			{ "YW", new[] {"+Y", "+W", "-Y", "-W"} },
-			{ "WY", new[] {"+Y", "+W", "-Y", "-W"} },
-			{ "ZW", new[] {"+Z", "+W", "-Z", "-W"} },
-			{ "WZ", new[] {"+Z", "+W", "-Z", "-W"} }
-		};
-		
-		string AxisPartner = "", CurrentForward = Forward;
-		switch (Direction)
-		{
-			case 0:
-				AxisPartner = RightAxis;
-				break;
-			case 1:
-				AxisPartner = UpAxis;
-				break;
-			case 2:
-				AxisPartner = AnaAxis;
-				break;
-		}
-		
-		Forward = cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()][(Array.IndexOf(cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()], CurrentForward)+(Clockwise?1:3))%4];
-		switch (Direction)
-		{
-			case 0:
-				RightAxis = cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()][(Array.IndexOf(cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()], CurrentForward)+(Clockwise?2:4))%4];
-				break;
-			case 1:
-				UpAxis = cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()][(Array.IndexOf(cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()], CurrentForward)+(Clockwise?2:4))%4];
-				break;
-			case 2:
-				AnaAxis = cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()][(Array.IndexOf(cycles[CurrentForward[1].ToString()+AxisPartner[1].ToString()], CurrentForward)+(Clockwise?2:4))%4];
-				break;
-		}
-		
-		return Forward;
-	}
+
+    string GiveCurrentOrientation(string Forward, int Direction, bool Clockwise)
+    {
+        string AxisPartner = "";
+        switch (Direction)
+        {
+            case 0: AxisPartner = RightAxis; break;
+            case 1: AxisPartner = UpAxis; break;
+            case 2: AxisPartner = AnaAxis; break;
+        }
+
+        string NewForward, NewAxis;
+
+        if (Clockwise)
+        {
+            NewForward = AxisPartner;
+            NewAxis = InvertAxis(Forward);
+        }
+        else
+        {
+            NewForward = InvertAxis(AxisPartner);
+            NewAxis = Forward;
+        }
+
+        switch (Direction)
+        {
+            case 0: RightAxis = NewAxis; break;
+            case 1: UpAxis = NewAxis; break;
+            case 2: AnaAxis = NewAxis; break;
+        }
+        return NewForward;
+    }
 	
 #pragma warning disable 414
     private readonly string TwitchHelpMessage = @"!{0} u/d/l/r/a/c/m/f [Presses the button(s) in the specified position(s). !{0} m / !{0} f presses the upper center button] | !{0} sonar/s [Uses the spatial sonar in the given orientation] | !{0} hold/h [Holds the lower center button]";
